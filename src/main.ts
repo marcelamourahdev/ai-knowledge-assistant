@@ -19,6 +19,7 @@ async function bootstrap() {
     .setTitle('AI Knowledge Assistant')
     .setDescription('REST API for document-grounded question answering')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
