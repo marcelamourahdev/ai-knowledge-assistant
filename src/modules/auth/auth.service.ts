@@ -6,6 +6,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { UsersRepository } from '../users/users.repository';
+import { DocumentStorageService } from '../document-storage/document-storage.service';
 import { EmailAlreadyRegisteredError } from '../users/email-already-registered.error';
 import type { AuthenticatedUser, AuthResponse, PublicUser } from './auth-user';
 import type { User } from '../users/user.entity';
@@ -15,6 +16,7 @@ export class AuthService {
   constructor(
     private readonly usersRepository: UsersRepository,
     private readonly jwtService: JwtService,
+    private readonly documentStorageService: DocumentStorageService,
   ) {}
 
   async register(email: string, password: string): Promise<AuthResponse> {
@@ -68,6 +70,8 @@ export class AuthService {
     if (!deleted) {
       throw new UnauthorizedException('Account no longer exists');
     }
+
+    await this.documentStorageService.deleteOwner(id);
   }
 
   private async createAuthResponse(user: User): Promise<AuthResponse> {

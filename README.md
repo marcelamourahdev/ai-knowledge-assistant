@@ -4,15 +4,17 @@ API REST em desenvolvimento para responder perguntas com base em documentos do u
 
 ## Estado atual
 
-Este repositório está na Fase 2. Nesta etapa estão disponíveis:
+Este repositório está na Fase 3. Nesta etapa estão disponíveis:
 
 - Aplicação NestJS em TypeScript com modo estrito.
 - Cadastro e login com senha armazenada usando Argon2id.
 - JWT bearer com validade de 15 minutos e endpoint protegido para consultar o usuário autenticado.
 - PostgreSQL 16 com extensão pgvector e migrações Prisma.
+- Upload autenticado de arquivos TXT e PDF com extração síncrona de texto, limite de 10 MB e isolamento por proprietário.
+- Armazenamento local do original e persistência de metadados/texto extraído no PostgreSQL.
 - Configuração de ambiente validada, Swagger, validação global de DTOs e testes.
 
-Ainda não estão implementados: envio/processamento de documentos, embeddings, recuperação vetorial, integração com LLM, chat e observabilidade.
+Build, lint, testes unitários e testes HTTP end-to-end da Fase 3 passaram com PostgreSQL local. Ainda não estão implementados: embeddings, recuperação vetorial, integração com LLM, chat e observabilidade.
 
 ## Stack
 
@@ -21,6 +23,7 @@ Ainda não estão implementados: envio/processamento de documentos, embeddings, 
 - NestJS
 - PostgreSQL 16 e pgvector
 - Prisma 7
+- Multer e `pdf-parse`
 - JWT e Argon2id
 - Jest
 - Swagger/OpenAPI
@@ -67,6 +70,7 @@ Variáveis principais:
 | `PORT` | Não | `3000` | Porta HTTP entre 1 e 65535. |
 | `DATABASE_URL` | Sim | — | URL PostgreSQL usada pelo Prisma. |
 | `JWT_SECRET` | Sim | — | Segredo de assinatura JWT, mínimo de 32 caracteres. |
+| `DOCUMENT_STORAGE_PATH` | Não | `./storage/documents` | Diretório local para os arquivos originais; é ignorado pelo Git. |
 | `POSTGRES_DB` | Sim para Compose | — | Nome do banco local. |
 | `POSTGRES_USER` | Sim para Compose | — | Usuário do banco local. |
 | `POSTGRES_PASSWORD` | Sim para Compose | — | Senha local do banco; não reutilizar em produção. |
@@ -84,6 +88,10 @@ A aplicação ficará disponível em `http://localhost:3000`.
 | `POST` | `/auth/login` | Valida credenciais e retorna JWT (200) |
 | `GET` | `/auth/me` | Retorna o usuário identificado pelo JWT (requer bearer token) |
 | `DELETE` | `/auth/me` | Exclui permanentemente a conta após confirmação da senha (204) |
+| `POST` | `/documents` | Envia documento `multipart/form-data` (requer bearer token) |
+| `GET` | `/documents` | Lista documentos do usuário autenticado (`limit` e `offset`) |
+| `GET` | `/documents/:id` | Consulta metadados de um documento próprio |
+| `DELETE` | `/documents/:id` | Exclui documento próprio (204) |
 
 Exemplo:
 
@@ -113,7 +121,19 @@ curl -X DELETE http://localhost:3000/auth/me \
   -d '{"currentPassword":"sua-senha-atual"}'
 ```
 
-A exclusão é permanente. Após a confirmação, o registro do usuário é removido; o endpoint retorna `204` sem corpo. O guard consulta a existência da conta no banco em cada requisição protegida, então tokens antigos daquela conta deixam de autorizar chamadas.
+A exclusão é permanente. Após a confirmação, o registro do usuário e os documentos relacionados são removidos; o endpoint retorna `204` sem corpo quando a limpeza é bem-sucedida. O guard consulta a existência da conta no banco em cada requisição protegida, então tokens antigos daquela conta deixam de autorizar chamadas.
+
+Para enviar um documento, o endpoint aceita apenas TXT em UTF-8 ou PDF com texto extraível, até 10 MB por arquivo:
+
+```bash
+curl -X POST http://localhost:3000/documents \
+  -H 'Authorization: Bearer COLE_SEU_ACCESS_TOKEN_AQUI' \
+  -F 'file=@./meu-documento.txt'
+```
+
+Listagem, consulta e exclusão exigem o mesmo bearer token. A listagem é paginada com `limit` (padrão 50, máximo 100) e `offset` (padrão 0). Os detalhes retornam metadados, nunca o texto extraído nem o caminho de armazenamento. Documentos de outros usuários respondem como não encontrados.
+
+Os originais são gravados em um diretório por usuário, com nomes gerados pelo servidor e permissões restritas no filesystem. Metadados e texto extraído ficam no PostgreSQL para a futura indexação. PDF escaneado, OCR, filas e substituição de arquivo não fazem parte desta fase; envie um novo documento se precisar substituir um arquivo.
 
 ## Testes e qualidade
 
@@ -145,6 +165,8 @@ src/
   modules/
     auth/
     database/
+    document-storage/
+    documents/
     users/
   generated/prisma/   (gerado; ignorado pelo Git)
   app.controller.ts
@@ -160,7 +182,10 @@ prisma/
 
 ## Limitações conhecidas
 
-- Não há upload ou processamento de documentos.
+- PDFs escaneados/imagens não têm OCR; são recusados quando não há texto extraível.
+- O processamento é síncrono e limitado a 10 MB por arquivo; não há filas.
+- O armazenamento original é local e não é compartilhado entre instâncias da API; o deployment distribuído requer uma solução de armazenamento compartilhado.
+- PostgreSQL e filesystem não participam da mesma transação; falhas de disco durante uma exclusão podem exigir limpeza operacional de arquivos órfãos.
 - pgvector está habilitado no banco, mas embeddings e busca vetorial ainda não foram implementados.
 - Não há recuperação RAG nem geração por LLM.
 - Não há logout com revogação geral de JWTs nem refresh tokens; a exclusão da conta invalida o acesso ao confirmar que o usuário não existe mais.

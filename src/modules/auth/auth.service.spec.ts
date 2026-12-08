@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { UsersRepository } from '../users/users.repository';
+import { DocumentStorageService } from '../document-storage/document-storage.service';
 import { AuthService } from './auth.service';
 import type { User } from '../users/user.entity';
 
@@ -21,6 +22,7 @@ describe('AuthService', () => {
     deleteById: jest.Mock;
   };
   let jwtService: { signAsync: jest.Mock };
+  let documentStorageService: { deleteOwner: jest.Mock };
   const user: User = {
     id: '90e87ff1-435f-4f4e-9ef5-2d995324a305',
     email: 'person@example.com',
@@ -37,12 +39,14 @@ describe('AuthService', () => {
       deleteById: jest.fn(),
     };
     jwtService = { signAsync: jest.fn() };
+    documentStorageService = { deleteOwner: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
         { provide: UsersRepository, useValue: usersRepository },
         { provide: JwtService, useValue: jwtService },
+        { provide: DocumentStorageService, useValue: documentStorageService },
       ],
     }).compile();
 
@@ -115,6 +119,7 @@ describe('AuthService', () => {
     ).resolves.toBeUndefined();
 
     expect(usersRepository.deleteById).toHaveBeenCalledWith(user.id);
+    expect(documentStorageService.deleteOwner).toHaveBeenCalledWith(user.id);
   });
 
   it('does not delete the account when the current password is incorrect', async () => {

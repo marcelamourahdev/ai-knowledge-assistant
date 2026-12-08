@@ -16,11 +16,17 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 - **Fase 2 — Banco e autenticação (2026-12-06):** Prisma 7 com PostgreSQL 16/pgvector, migrações, persistência de usuários, cadastro/login com Argon2id e proteção JWT bearer.
 - **Fase 2 — Banco e autenticação (2026-12-06):** endpoints `POST /auth/register`, `POST /auth/login`, `GET /auth/me` e `DELETE /auth/me`; exclusão permanente exige JWT válido e confirmação da senha atual.
 - **Fase 2 — Banco e autenticação (2026-12-06):** ambiente Docker Compose local, invalidação de tokens após exclusão da conta e testes de integração HTTP.
+- **Planejamento:** definido frontend web em aplicação Next.js com BFF integrado, sem serviço BFF independente.
+- **Fase 3 — Documentos (2026-12-08):** endpoints autenticados para upload TXT/PDF, listagem paginada, consulta e exclusão com isolamento por proprietário.
+- **Fase 3 — Documentos (2026-12-08):** extração síncrona, limite de 10 MB, armazenamento local de originais, metadados/texto extraído no PostgreSQL e migração Prisma.
+- **Fase 3 — Documentos (2026-12-08):** testes unitários e e2e aprovados com PostgreSQL local; migrações aplicadas sem pendências.
 
 ### Changed
 
 - **Fase 1 — Configuração inicial (2026-12-06):** README atualizado com instruções de execução, endpoints e limitações que refletem o estado implementado.
 - **Fase 2 — Banco e autenticação (2026-12-06):** README atualizado com configuração local do banco, autenticação, endpoints e limitações da fase.
+- **Planejamento:** roadmap atualizado para incluir frontend web com BFF no MVP, criar a Fase 11 de interface web e BFF e deslocar Docker, documentação e revisão técnica para as Fases 12 a 14.
+- **Fase 3 — Documentos (2026-12-08):** README atualizado com configuração, endpoints, exemplo de upload e limitações conhecidas.
 
 ### Security
 

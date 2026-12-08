@@ -5,6 +5,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { DatabaseModule } from './modules/database/database.module';
+import { DocumentsModule } from './modules/documents/documents.module';
 
 @Module({
   imports: [
@@ -19,10 +20,14 @@ import { DatabaseModule } from './modules/database/database.module';
           .uri({ scheme: ['postgresql'] })
           .required(),
         JWT_SECRET: Joi.string().min(32).required(),
+        DOCUMENT_STORAGE_PATH: Joi.string()
+          .min(1)
+          .default('./storage/documents'),
       }),
     }),
     DatabaseModule,
     AuthModule,
+    DocumentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

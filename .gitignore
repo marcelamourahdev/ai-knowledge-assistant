@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 src/generated/prisma/
+/storage/
 .env
 .env.*
 !.env.example
